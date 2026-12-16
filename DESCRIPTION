@@ -14,7 +14,7 @@ Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
 Remotes:
     r-lib/progress
-Imports: 
+Imports:
     arrow,
     data.table,
     dplyr,
@@ -23,17 +23,16 @@ Imports:
     progress,
     sf,
     terra,
-    tidyr, 
-    callr, 
-    future.callr, 
-    future.apply, 
-    future, 
-    reshape2, 
-    stringr, 
-    purrr, 
+    tidyr,
+    stringr,
+    purrr,
     rlang
 Suggests:
+    callr,
     forcats,
+    future,
+    future.apply,
+    future.callr,
     ggplot2,
     ggrepel,
     ggridges,

@@ -2,7 +2,7 @@
 % Please edit documentation in R/shocks_utils.R
 \name{group_polygons_by_date}
 \alias{group_polygons_by_date}
-\title{Function to groupo polygons by date proximity}
+\title{Function to group polygons by date proximity}
 \usage{
 group_polygons_by_date(pol_date_pairs, tolerance_days = 7)
 }

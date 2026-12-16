@@ -5,36 +5,44 @@
 \title{Function to estimate monthly shocks}
 \usage{
 monthly_shocks(
+  polygon_id,
   current_ds,
   dates_mat,
-  date_weights,
   bin,
   return_measure,
   target_df,
   climate_dates,
-  hist_lags
+  hist_lags,
+  window_spec
 )
 }
 \arguments{
-\item{current_ds:}{A vector of contemporary sequence of dates}
+\item{polygon_id}{A character string with the polygon identifier. Only used to identify the polygon in warning messages if a measure cannot be computed. Inherited.}
 
-\item{dates_mat:}{A matrix where each row corresponds to a historical sequence of dates}
+\item{current_ds}{A vector of contemporary sequence of dates}
 
-\item{date_weights:}{A data.frame with months and their corresponding weights according to the proportion of coverage of the bin.}
+\item{dates_mat}{A matrix where each row corresponds to a historical sequence of dates}
 
-\item{bin:}{The bin id within the bin structure.}
+\item{bin}{The bin id within the bin structure.}
 
-\item{return_measure:}{A character indicating which climate measure to return. Must be: "contemp_avg", "contemp_sd", "historic_avg", "historic_sd")}
+\item{return_measure}{A character indicating which climate measure to return. Must be: "contemp_avg", "contemp_sd", "historic_avg", "historic_sd")}
 
-\item{target_df:}{A data.table object to perform the calculations on}
+\item{target_df}{A data.table object to perform the calculations on}
 
-\item{climate_dates:}{A vector with the parquet file climate dates. Inherited.}
+\item{climate_dates}{A vector with the parquet file climate dates. Inherited.}
 
-\item{hist_lags:}{An integer indicating the number of lags to build the historical baseline. Inherited.}
+\item{hist_lags}{An integer indicating the number of lags to build the historical baseline. Inherited.}
+
+\item{window_spec}{A character string indicating whether the historical baseline is dynamic or fixed. Inherited. Used only to determine whether hist_lags = 0 means "no historical baseline requested" (true for "dynamic") or is inapplicable (true for "fixed", where the baseline is controlled by start_date/stop_date instead).}
 }
 \value{
 the value of the indicated historical measure
 }
 \description{
-This function estimates climate shocks when the product´s resolution is monthly.
+This function estimates climate shocks when the product's resolution is monthly.
+Windows are defined in days; each bin's days are mapped to their months and
+every month is weighted by its share of the bin's days (see
+monthly_window_stats()). The contemporary measures use the contemporary
+window; the historic measures are computed for each historic year and then
+averaged across years with equal weight, as for daily products.
 }

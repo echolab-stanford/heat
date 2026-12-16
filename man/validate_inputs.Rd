@@ -13,7 +13,12 @@ validate_inputs(
   align,
   time_step_size,
   prop_cores,
-  int_threshold
+  int_threshold,
+  window_spec,
+  disjoint,
+  max_group_size,
+  keep_tails_threshold,
+  fixed_range_threshold
 )
 }
 \arguments{
@@ -23,7 +28,7 @@ validate_inputs(
 
 \item{window}{An integer indicating wht length of the date sequence}
 
-\item{start}{An integer indicating the offset with respect to the polygon date.}
+\item{start}{An integer indicating the offset in days with respect to the polygon date. start = 0 anchors the window at the polygon date itself (included as the window's most recent date for align = "right", or its earliest date for align = "left"). start = N (N >= 1) shifts the window N days away from the polygon date, excluding it and the days closer to it from the window entirely.}
 
 \item{hist_lags}{An integer indicating the number of years used to build the dynamic historical window.}
 
@@ -31,13 +36,23 @@ validate_inputs(
 
 \item{time_step_size}{An integer indicating the size of the bins into which the date sequence is divided.}
 
-\item{prop_cores}{A float number, between 0 and 1, indicating the proportion od available cores to use.}
+\item{prop_cores}{A number between 0 and 1 indicating the proportion of available cores to use (0 = sequential).}
 
 \item{int_threshold}{A float number, between 0 and 1, indicating the minimum intersection threshold with the parquet dates needed for a historic sequence to be valid.}
+
+\item{window_spec}{A character string: "dynamic", "fixed" or "both".}
+
+\item{disjoint}{A single TRUE or FALSE indicating whether the bins are disjoint (TRUE) or cumulative (FALSE).}
+
+\item{max_group_size}{-1 (no limit) or a positive integer indicating the maximum number of polygons per processing group.}
+
+\item{keep_tails_threshold}{A float number, between 0 and 1. Minimum share of a boundary year's days that must fall within start_date/stop_date for that year to be kept in the fixed baseline.}
+
+\item{fixed_range_threshold}{A float number, between 0 and 1. Minimum share of usable days across the whole fixed baseline for it to be kept.}
 }
 \value{
 TRUE if all inputs are valid; otherwise raises an error.
 }
 \description{
-This functions validates that the inputs passed to the shocks_wrapper function are correct.
+This functions validates that the inputs passed to the estimate_shocks function are correct.
 }

@@ -2,7 +2,7 @@
 % Please edit documentation in R/shocks_utils.R
 \name{check_packages}
 \alias{check_packages}
-\title{Checks if all required packages are installed.}
+\title{Checks if all optional packages required for parallelized shock estimation are installed.}
 \usage{
 check_packages()
 }
@@ -12,5 +12,8 @@ check_packages()
 }
 }
 \description{
-This functions checks if all packages required by the shock functions are installed and installs them if not.
+This function checks that the Suggests-tier packages required by the shock functions for
+parallelization (future, future.callr, future.apply, callr) are installed. Packages that are
+hard Imports of heat (e.g., data.table, arrow, dplyr) are not checked here, since R guarantees
+they are installed already.
 }

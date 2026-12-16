@@ -13,13 +13,15 @@ window_seq(
   window_spec,
   start_date,
   stop_date,
+  keep_tails_threshold = 0.5,
+  fixed_range_threshold = 0.7,
   only_hist = FALSE
 )
 }
 \arguments{
 \item{d}{A character with dates in format YYYY-MM-DD}
 
-\item{start}{An integer indicating the offset with respect to the polygon date.}
+\item{start}{An integer indicating the offset in days with respect to the polygon date. start = 0 anchors the window at the polygon date itself (included as the window's most recent date for align = "right", or its earliest date for align = "left"). start = N (N >= 1) shifts the window N days away from the polygon date, excluding it and the days closer to it from the window entirely.}
 
 \item{window}{An integer indicating the size of the date sequences.}
 
@@ -33,10 +35,25 @@ window_seq(
 
 \item{stop_date}{A date in the format YYYY-MM-DD indicating the end date of the fixed window. Only required if window_spec = "fixed" or window_spec = "both".}
 
+\item{keep_tails_threshold}{A float between 0 and 1. Only used when window_spec = "fixed". The first and last calendar years touching the start_date to stop_date range are the only ones that can be partially outside that range (middle years are always fully inside it). A boundary year is kept (with its out-of-range days replaced by NA) only if the fraction of its days that fall within the start_date to stop_date range is >= keep_tails_threshold; otherwise that whole year is dropped. Default is 0.5.}
+
+\item{fixed_range_threshold}{A float between 0 and 1. Only used when window_spec = "fixed". After keep_tails_threshold is applied to the boundary years, the overall fixed historic window is kept only if the fraction of usable (non-NA) days out of the full theoretical span (every calendar year from start_date's year through stop_date's year, at the window's full length, regardless of which years were dropped above) is >= fixed_range_threshold. Below it, raises an "insufficient_fixed_range_coverage" condition instead of returning a window. Mirrors how the dynamic baseline is already gated by a single global threshold (int_threshold) rather than year-by-year. Default is 0.7.}
+
 \item{only_hist}{A boolean indicating whether to return only the historical sequences (if TRUE) or not (if FALSE). Default is FALSE.}
 }
 \value{
-A vector of dates
+A vector of dates. For window_spec = "fixed", raises a condition of
+class "insufficient_fixed_range_coverage" (an error, catchable via
+tryCatch(..., insufficient_fixed_range_coverage = function(e) ...)) if,
+after applying keep_tails_threshold to the boundary years, the overall
+fraction of usable days across the full start_date-to-stop_date span
+falls below fixed_range_threshold -- this includes, as the extreme case,
+the contemporary window's month/day pattern having no valid occurrence
+within start_date/stop_date at all. The condition object also carries a
+\code{coverage} field (the fraction actually achieved) for callers that want
+it. Callers that want per-date graceful degradation (e.g. get_data())
+should catch this specifically rather than letting it propagate as a
+generic error.
 }
 \description{
 This function takes a baseline date an returns and sequence of historic dates.

@@ -2,16 +2,37 @@
 % Please edit documentation in R/shocks_validation.R
 \name{validate_global_summaries}
 \alias{validate_global_summaries}
-\title{Get basic summaries and NA counts for the shocks measures}
+\title{Summarise the shocks measures}
 \usage{
-validate_global_summaries(results_data)
+validate_global_summaries(results_data, trans_var = NULL, window_type = NULL)
 }
 \arguments{
-\item{results_data}{A dataframe output by the shocks_wrapper function}
+\item{results_data}{A data frame (or data.table) read from the output parquet
+of estimate_shocks(), e.g. \code{arrow::read_parquet(shocks$output)}. When
+window_spec = "both" produced two files, they can be combined with \code{rbind()}.}
+
+\item{trans_var}{Optional character vector: keep only these trans_var values.}
+
+\item{window_type}{Optional character vector: keep only these window types
+("dynamic", "fixed").}
 }
 \value{
-Null. Prints the summary for each measure and the NA count in the console.
+Invisibly, a data.table with one row per measure and combination and
+columns n, n_na, n_zero, mean, sd, min, q25, median, q75 and max. The same
+table is printed, one block per measure.
 }
 \description{
-This function print basic statistical summaries and NA counts for each measure in the dataframe shocks information
+Prints summary statistics and NA counts for each measure in the output of
+estimate_shocks(), separately for every combination of the output's
+identifying columns other than geometry and date -- typically trans_type,
+trans_var, window_type and time_step_id (bin). Values on different scales
+(e.g. degree_1 and degree_2) or from different baselines are therefore never
+pooled together.
+}
+\examples{
+\dontrun{
+  results <- arrow::read_parquet(shocks$output)
+  validate_global_summaries(results)
+  validate_global_summaries(results, trans_var = "degree_1", window_type = "dynamic")
+}
 }

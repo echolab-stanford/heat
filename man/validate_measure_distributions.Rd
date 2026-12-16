@@ -2,18 +2,52 @@
 % Please edit documentation in R/shocks_validation.R
 \name{validate_measure_distributions}
 \alias{validate_measure_distributions}
-\title{Produce plots to visualize the distibution of each measure on the dataframe returned by the shocks_wrapper function}
+\title{Plot the distribution of each shocks measure}
 \usage{
-validate_measure_distributions(results_data, show_plots = TRUE)
+validate_measure_distributions(
+  results_data,
+  show_plots = TRUE,
+  max_panels = 12,
+  trans_var = NULL,
+  window_type = NULL
+)
 }
 \arguments{
-\item{results_data}{A dataframe returned by the shocks wrapper function}
+\item{results_data}{A data frame (or data.table) read from the output parquet
+of estimate_shocks(), e.g. \code{arrow::read_parquet(shocks$output)}. When
+window_spec = "both" produced two files, they can be combined with \code{rbind()}.}
 
-\item{show_plots}{A boolean indicating whether to print the plots in the plot console}
+\item{show_plots}{A boolean indicating whether to print the plots.}
+
+\item{max_panels}{A positive integer: the maximum number of panels per plot (default 12).}
+
+\item{trans_var}{Optional character vector: keep only these trans_var values.}
+
+\item{window_type}{Optional character vector: keep only these window types
+("dynamic", "fixed").}
 }
 \value{
-A list with plots for each measure
+A named list with one element per measure, each a list of ggplot
+objects (one per page). Measures with no non-NA values are skipped.
 }
 \description{
-This function plots the measures in the dataframe returned by the shocks wrapper function
+Draws the density of each measure in the output of estimate_shocks(), with
+one panel per combination of the output's identifying columns other than
+geometry and date (typically trans_type, trans_var, window_type and
+time_step_id), so values on different scales or from different baselines are
+never pooled. Each panel shows the mean (red, dashed), median (green, dashed)
+and 5th/95th percentiles (orange, dotted).
+
+To keep plots readable when there are many bins, each measure's panels are
+split into pages of at most \code{max_panels}: combinations are ordered by
+transformation and window type, then by bin, and every page is a separate
+plot titled "(k of K)". Requires the ggplot2 package.
+}
+\examples{
+\dontrun{
+  results <- arrow::read_parquet(shocks$output)
+  plots <- validate_measure_distributions(results)
+  plots$mean_shock[[1]]       # first page of the mean_shock plots
+  validate_measure_distributions(results, max_panels = 6, trans_var = "degree_1")
+}
 }

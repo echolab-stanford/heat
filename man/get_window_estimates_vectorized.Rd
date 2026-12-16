@@ -24,38 +24,38 @@ get_window_estimates_vectorized(
 )
 }
 \arguments{
+\item{polygon_id}{A character string with polygon identifier}
+
+\item{all_windows_data}{lA ist with contemporary and historic date sequences for a given polygon-date pair}
+
+\item{bin}{A boolean vector with binning structure}
+
+\item{bin_name}{A character string indicating the bin name}
+
+\item{main_dt}{A data.table object with climate data for a given polygon-date pair}
+
+\item{pol_date_pairs_set}{A subset of the polygon-dates dataframe}
+
+\item{start}{An integer indicating the offset in days with respect to the polygon date. start = 0 anchors the window at the polygon date itself (included as the window's most recent date for align = "right", or its earliest date for align = "left"). start = N (N >= 1) shifts the window N days away from the polygon date, excluding it and the days closer to it from the window entirely. Inherited from shocks.}
+
 \item{window}{An integer indicating the length of the data sequence. Inherited from shocks}
 
-\item{time_step}{product´s resolution. Inherited from shocks.}
+\item{time_step}{product's resolution. Inherited from shocks.}
+
+\item{align}{A character string indicating whether the sequence is left- or right-aligned with respect to the polygon date. Inherited from estimate_shocks.
+Left-alignment means that the sequence contains dates AFTER the polygon date. Right-alignment means that the sequence includes dates BEFORE the polygon date. Inherited from shocks.}
+
+\item{hist_lags}{An integer indicating the number of years to construct the historical baseline. Used when window_spec is "dynamic" or "both" to determine the number of historic years. Has NO effect when window_spec is "fixed" -- the fixed baseline is controlled entirely by start_date/stop_date instead, and is still built even if hist_lags = 0 (a console message notes this when it happens). Inherited from shocks.}
+
+\item{window_spec}{A character string indicating whether the historical baseline is dynamic, fixed or both. Inherited from shocks.}
+
+\item{start_date}{A character string in date format ("YYYY-MM-DD") indicating the start date of the historical window. Only required if window_spec = "fixed" or window_spec = "both". Inherited from shocks.}
+
+\item{stop_date}{A character string in date format ("YYYY-MM-DD") indicating the end date of the historical window. Only required if window_spec = "fixed" or window_spec = "both". Inherited from shocks.}
 
 \item{metad_cols}{A vector of columns names in the parquet file that are used as metadata columns. Inherited from shocks.}
 
-\item{polygon_id:}{A chatacter string with polygon identifier}
-
-\item{all_windows_data:}{lA ist with contemporary and historic date sequences for a given polygon-date pair}
-
-\item{bin:}{A boolean vector with binning structure}
-
-\item{bin_name:}{A character string indicating the bin name}
-
-\item{main_dt:}{A data.table object with climate data for a given polygon-date pair}
-
-\item{pol_date_pairs_set:}{A subset of the polyigon-dates dataframe}
-
-\item{climate_dates:}{A vector with the parquet file date columns}
-
-\item{start:}{An integer indicating the offset in days with respect to the date polygon date. Inherited from shocks.}
-
-\item{hist_lags:}{An integer indicating the number of years to construct the historical baseline. Required if window_spec is "dynamic" or "both". Inherited from shocks.}
-
-\item{align:}{A character string indicating whether the sequence is left- or right-aligned with respect to the polygon date. Inherited from shocks_wrapper.
-Left-alignment means that the sequence contains dates AFTER the polygon date. Right-alignment means that the sequence includes dates BEFORE the polygon date. Inherited from shocks.}
-
-\item{window_spec:}{A character string indicating whether the historical baseline is dynamic, fixed or both. Inherited from shocks.}
-
-\item{start_date:}{A character string in date format ("YYYY-MM-DD") indicating the start date of the historical window. Only required if window_spec= "dynamic" or window_spec="both". Inherited from shocks.}
-
-\item{stop_date:}{A character string in date format ("YYYY-MM-DD") indicating the end date of the historical window. Only required if window_spec= "dynamic" or window_spec="both". Inherited from shocks.}
+\item{climate_dates}{A vector with the parquet file date columns}
 }
 \value{
 : A data.table object with climate measures and shocks for a given polygon id

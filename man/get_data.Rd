@@ -19,41 +19,47 @@ get_data(
   stop_date,
   climate_dates,
   int_threshold,
+  keep_tails_threshold,
+  fixed_range_threshold,
   error_log_path
 )
 }
 \arguments{
-\item{group}{An integer indicating the group to which a polygon belongs. This number is assigned by the shocks_wrapper function.}
+\item{group}{An integer indicating the group to which a polygon belongs. This number is assigned by the estimate_shocks function.}
 
 \item{pol_date_pairs}{A dataframe with unique geometry id and date pairs and a group id. The geometry IDs must correspond to those
-in the parquet file with climate measures. Dates must be in date format (eg: "YYYY-MM-DD"). Inherited from shocks_wrapper.}
+in the parquet file with climate measures. Dates must be in date format (eg: "YYYY-MM-DD"). Inherited from estimate_shocks.}
 
-\item{conditions_list}{A named list of conditions to query the parquet file with climate measures. Inherited from shocks_wrapper.}
+\item{geom_id_col}{a character string indicating the name of the column in the parquet file that identifies the geometries}
 
-\item{window}{An integer indicating the length of the data sequence. Inherited from shocks_wrapper.}
+\item{conditions_list}{A named list of conditions to query the parquet file with climate measures. Inherited from estimate_shocks.}
 
-\item{time_step}{A character indicating the product´s resolution}
+\item{start}{An integer indicating the offset in days with respect to the polygon date. start = 0 anchors the window at the polygon date itself (included as the window's most recent date for align = "right", or its earliest date for align = "left"). start = N (N >= 1) shifts the window N days away from the polygon date, excluding it and the days closer to it from the window entirely. Inherited from estimate_shocks.}
 
-\item{climate_dates}{A chector with the parquet file date columns.}
+\item{window}{An integer indicating the length of the data sequence. Inherited from estimate_shocks.}
 
-\item{int_threshold}{A float number indicating the minimum threshold that date sequences must intersect with the date columns in the parquet file to be considered valid. Inherited from shocks_wrapper.}
+\item{time_step}{A character indicating the product's resolution}
 
-\item{geom_id_col:}{a character string indicating the name of the column in the parquet file that identifies the geometries}
+\item{align}{A character string indicating whether the sequence is left- or right-aligned with respect to the polygon date. Inherited from estimate_shocks.
+Left-alignment means that the sequence contains dates AFTER the polygon date. Right-alignment means that the sequence includes dates BEFORE the polygon date. Inherited from estimate_shocks.}
 
-\item{start:}{An integer indicating the offset in days with respect to the date polygon date. Inherited from shocks_wrapper.}
+\item{hist_lags}{An integer indicating the number of years to construct the historical baseline. Used when window_spec is "dynamic" or "both" to determine the number of historic years. Has NO effect when window_spec is "fixed" -- the fixed baseline is controlled entirely by start_date/stop_date instead, and is still built even if hist_lags = 0 (a console message notes this when it happens). Inherited from estimate_shocks.}
 
-\item{align:}{A character string indicating whether the sequence is left- or right-aligned with respect to the polygon date. Inherited from shocks_wrapper.
-Left-alignment means that the sequence contains dates AFTER the polygon date. Right-alignment means that the sequence includes dates BEFORE the polygon date. Inherited from shocks_wrapper.}
+\item{window_spec}{A character string indicating whether the historical baseline is dynamic, fixed or both. Inherited from estimate_shocks.}
 
-\item{hist_lags:}{An integer indicating the number of years to construct the historical baseline. Required if window_spec is "dynamic" or "both". Inherited from shocks_wrapper.}
+\item{start_date}{A character string in date format ("YYYY-MM-DD") indicating the start date of the historical window. Only required if window_spec = "fixed" or window_spec = "both". Inherited from estimate_shocks.}
 
-\item{window_spec:}{A character string indicating whether the historical baseline is dynamic, fixed or both. Inherited from shocks_wrapper.}
+\item{stop_date}{A character string in date format ("YYYY-MM-DD") indicating the end date of the historical window. Only required if window_spec = "fixed" or window_spec = "both". Inherited from estimate_shocks.}
 
-\item{start_date:}{A character string in date format ("YYYY-MM-DD") indicating the start date of the historical window. Only required if window_spec= "dynamic" or window_spec="both". Inherited from shocks_wrapper.}
+\item{climate_dates}{A vector with the parquet file date columns.}
 
-\item{stop_date:}{A character string in date format ("YYYY-MM-DD") indicating the end date of the historical window. Only required if window_spec= "dynamic" or window_spec="both". Inherited from shocks_wrapper.}
+\item{int_threshold}{A float number indicating the minimum threshold that date sequences must intersect with the date columns in the parquet file to be considered valid. Inherited from estimate_shocks.}
 
-\item{error_log_path:}{A character string with the path to the folder where the error logs are stored. Inherited from shocks_wrapper.}
+\item{keep_tails_threshold}{A float number (0-1) controlling how boundary years are gated for the fixed historic baseline. Only used when window_spec = "fixed" or "both". Inherited from estimate_shocks.}
+
+\item{fixed_range_threshold}{A float number (0-1) controlling the minimum global coverage required to build the fixed historic baseline. Only used when window_spec = "fixed" or "both". Inherited from estimate_shocks.}
+
+\item{error_log_path}{A character string with the path to the folder where the error logs are stored. Inherited from estimate_shocks.}
 }
 \value{
 a data.table object with selected date columns (as defined in the windows_seq function) and polygons.

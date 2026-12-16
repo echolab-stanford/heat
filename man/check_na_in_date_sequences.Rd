@@ -9,19 +9,22 @@ check_na_in_date_sequences(
   polygon_id,
   main_dt,
   metad_cols,
-  climate_dates
+  climate_dates,
+  time_step
 )
 }
 \arguments{
-\item{windows_data:}{A data.table object with data corresponding to a given window sequence.}
+\item{windows_data}{A data.table object with data corresponding to a given window sequence.}
 
-\item{polygon_id:}{A character string indicating the ID of the geometry.}
+\item{polygon_id}{A character string indicating the ID of the geometry.}
 
-\item{main_dt:}{The data.table object to subset the sequence data from.}
+\item{main_dt}{The data.table object to subset the sequence data from.}
 
-\item{metad_cols:}{A vector with the name of the metadata columns in the parquet file.}
+\item{metad_cols}{A vector with the name of the metadata columns in the parquet file.}
 
-\item{climate_dates:}{A vector with the parquet file date columns}
+\item{climate_dates}{A vector with the parquet file date columns}
+
+\item{time_step}{Product's resolution ("daily" or "monthly"). Inherited from shocks.}
 }
 \value{
 : named list if there are any NA values found for a given polygon and date sequences. Otherwise, returns FALSE (no NAs found)

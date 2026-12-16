@@ -259,129 +259,129 @@ exposures <- r2e2(
 -   If the polygons are far apart, e.g. spanning multiple countries or continents, the soon to be released `r2e2_country()` function will accelerate processing by splitting the raster by country.
 
 
-## Shocks
-For wide datasets produced by the r2e2 function, and given a dataframe with geometry IDs and dates (e.g., the starting date of a program), the `heat` package provides functions to estimate measures of climate shocks or deviations with respect to a historical baseline. The main of this functions, shocks_wrapper, receives inputs to create a sequence of dates foe which the mean and standard deviation are estimated for a given climate variable, and then compared to a baseline. The user can specify the size of the window, the number of time-steps into which it is divided, the nature of the historical window (whether dynamic or fixed), and many other configurations by defining the following parameters: 
+## Climate shocks: `estimate_shocks()`
 
+`estimate_shocks()` measures how unusual the climate was around a set of dates for a given location: for example, the 30 days before a survey interview in a household. For every location (i.e., a geometry) and date, it i) computes the mean and standard deviation of a climate variable in a window around that date, ii) computes the same statistics for the same window in past years (the historic baseline), and iii) reports the difference between the contemporaneous and the historic measures.
 
--   **`window`**: the size in time units (i.e., days when the resolution is daily, months when it is monthly) of the dates window
--   **`start`**: the offset in days indicating the starting date of the window with respect to the date associated with a geometry.
--   **`hist_lags`**: whenever the historical baseline is dynamic, the number of past years to include to create the baseline (e.g., hist_lags = 10 means that the historical baseline will be created with the climate measures for the 10 years before theyear of the geometry date). 
--   **`align`**: whether the date sequence is left- or right-aligned with respect to the geometry date. Left-alignment means that the sequence contains dates AFTER the polygon date. Right-alingment means that the sequence includes dates BEFORE the polygon date
--   **`time_step_size`**: the number of days (months) in each temporal bin that divides the date sequence (e.g., `time_step_size` = 30 divides a daily date sequence of length `window` into groups or bins of 30 days).
--   **`disjoint`**: whether the groups into which the date sequence is divide shall be considered disjoint or overlapping (default option). Disjoint groups never overlap. For example, for a date sequence of 30 days with 3 groups of 10 days (`time_step_size` = 10), disjoint groups have the form: **group 1**: day 1 - day 10 | **group 2**: day 11 - day 20 | **group 3**: day 21 - day 30. On the other hand, overlapping groups have the form: **group 1**: day 1- day 10 | **group 2**: day 1 - day 20 | **group 3**: day 1- day 30. 
--   **`window_spec`**: whether the historical window is dynamic, fixed or both. When it is dynamic, the starting and ending dates of the historical window for a given geometry depend on the specific date associated to that geometry and the number of historic lags. The window sequence corresponding to a given geometry date will be replicated for a number of past years (as specified by the `hist_lags` argument) to form the dynamic historical window. Therefore, the period to build the dynamic historical window will depend on the year of each geometry date and will vary across geometries. On the contrary, when the historical window is fixed, the historical baseline is created by replicating the window sequence of a given geometry date within a fixed range of time, which is defined by the `start_date` and `end_date` parameters. All historic windows are therefore created within the same range, regardless of the year of the geometry date. 
--   **`start_date`**: whenever the historical window is fixed, the initial date of the window of time used to create the historical baseline. 
--   **`end_date`**: whenever the historical window is fixed, the end date of the window of time used to create the historical baseline. 
--   **`int_threshold`**: some date sequence might fall outside of the date range of the dataframe produced by the `r2e2` function. This parameter controls the proportion of dates of a date sequence and its corresponding historical baseline that must be present in the dataframe to be considered valid for analysis. 
+**What you need**
 
-### Notes on performance: 
-The `shocks_warpper` function might deal with massive objects (e.g., parquet files containing daily climate measures spanning a long period). Therefore, the function includes several parameters to balance the need for computational speed and the memory limits. These parameters are:
+1. A **wide-format parquet produced by `r2e2()`** (`out_format = "wide"` or `"all"`, with a `save_path`): one row per geometry and transformation, and one column per date.
+2. A **data frame with one row per geometry and date**: a geometry ID column matching the parquet's geometry IDs, and a date column in `YYYY-MM-DD` format. A geometry can appear with several dates.
 
+**What you get**
 
--   **`conditions_list`**: A named list of conditions to query the parquet file with climate measures. The named conditions  should be: 
+A **long-format parquet** with one row per geometry, date, bin and measure, where the measures are `contemp_mean`, `contemp_sd`, `hist_mean`, `hist_sd`, `mean_shock` (`contemp_mean - hist_mean`) and `sd_shock` (`contemp_sd - hist_sd`), plus a list of the dates and geometries that could not be processed, and why.
 
-      1. data_path: A character string with the path to the parquet file.
-      2. geom_id: A vector of unique geometry IDs indicating the geometries for which the shocks should be estimated.
-      3. trans_type: A character vector indicating the type of transformations to be included (e.g., c("polynomial")).
-      4. trans_var: A character vector indicating the degrees of the transformation to include (e.g., c("degree_2", "degree_3")).
-      5. product_temp_res: A character indicating the temporal resolution of the product. Must be one of the following: "daily" or "monthly" ("yearly" not supported yet). 
+### Inputs
 
--   **`date_tolerance_days`**: some geometries can be grouped based on the proximity of their dates. Doing so helps reduce the number of date columns that need to be loaded per geometry group and, as such, the memory usage of the function. Setting a lower number means that groups are smaller in size, but might increases running times as more groups are produced. 
--   **`max_group_size`**: this parameters defines the maximum number of geometries that are allowd to be in a group (i.e., after grouping geometries by date proximity). This prevents the creation of extremely large groups, which reduces memory usage, but might increase running times by creating more groups to process.
--   **`prop_cores`**: in some cases, parallelization might be desired. The function performs parallelization by using the future callr backend, using a proportion `prop_cores` of available workers. Parallelization might reduce running times, but using multiple cores might increase memory usage substantially. Keep `prop_cores` near 0 (or 0 if you want sequential processing) if shocks are being estimated for long date sequences and using long historic sequences (e.g., 20 years of historic lags). 
-
-### Example: estimating climate shocks with different historical window schemes
 ``` r
-# Define conditions list
-conditions = list(
-  data_path = file.path(...) # Path to wide-format parquet file produced by r2_e2,
-  geom_id = unique(poly_date_df$poly_id)  # Vector of geometry IDs (in the example, all polygons are used)
-  trans_type = c("polynomial"),           # Transformation type of interest
-  trans_var = c("degree_1", "degree_2")   # Transformation degrees of interest
-)
+# Geometry-date pairs: here, one interview date per polygon
+head(pol_dates)
 
-# Estimate shocks with a dynamic window
-climate_shocks_dynamic <- shocks_wrapper(
-  pol_date_pairs = poly_date_df,        # Dataframe with a geometry id column and a date column
-  conditions_list = conditions,         # A list with condtions to filter the parquet file with climate measure
-  geom_id_col_parquet = "geom_id",      # The name of the column in the parquet file that contains the geometry ids 
-  geom_id_col_df = "poly_id",           # The name of the column in the geometry-dates dataframe with the geometry ids
-  date_id_col_df = "int_date",          # The name of the column in the geometry-dates dataframe with the dates
-  window = 10,                          # Create a window of 10 days (given a daily resolution, as specified in the conditions list)
-  start = 0,                            # No offset with respect to the geometry date
-  hist_lags = 10,                       # Use 10 past years to build the dynamic baseline
-  align = "right",                      # The date sequence includes dates previous to the geometry date
-  time_step_size = 5,                   # The date sequence is divided into N groups, each of 5 five days
-  window_spec = "dynamic",              # Create a dynamic baseline
-  start_date = NULL,                    # Not required if the window is dynamic
-  stop_date = NULL,                             
-  disjoint= FALSE,                      # Use overlapping groups
-  int_threshold = 0.8,                  # Intersection threshold
-  prop_cores = 0.2,                     # Use 20% of avalaible workers
-  date_tolerance_days = 10,             # Group polygons for which the date is at most 10 days apart
-  max_group_size = 10,                  # Polygon groups should have at most 10 polygons
-  query = "temperature_shocks",           # Name to be assigned to the final output
-  output_path =  file.path("..."),      # Path were the final output should be saved
-  error_log_path = file.path("...")     # Output were the error logs will be saved
-)
-
-# Estimate shocks with a fixed window
-climate_shocks_dynamic <- shocks_wrapper(
-  pol_date_pairs = poly_date_df,               
-  conditions_list = conditions,                
-  geom_id_col_parquet = "geom_id",              
-  geom_id_col_df = "poly_id",                  
-  date_id_col_df = "int_date",                 
-  window = 10,                                 
-  start = 0,                                   
-  hist_lags = 0,                               # Set to zero for fixed windows
-  align = "right",                             
-  time_step_size = 5,                          
-  window_spec = "fixed",                       # Create a fixed baseline
-  start_date = "1980-01-01",                   # Range for the fixed window begins on this date
-  stop_date = "1990-01-01",                    # Range for the fixed window ends on this date         
-  disjoint= FALSE,                             
-  int_threshold = 0.8,                         
-  prop_cores = 0.2,                            
-  date_tolerance_days = 10,                    
-  max_group_size = 10,                         
-  query = "temperature_shocks",                  
-  output_path =  file.path("..."),             
-  error_log_path = file.path("...")            
-)
-
-# Estimate shocks with both window schemes
-climate_shocks_dynamic <- shocks_wrapper(
-  pol_date_pairs = poly_date_df,               
-  conditions_list = conditions,                
-  geom_id_col_parquet = "geom_id",              
-  geom_id_col_df = "poly_id",                  
-  date_id_col_df = "int_date",                 
-  window = 10,                                 
-  start = 0,                                   
-  hist_lags = 10,                              # Use 10 past years to build the dynamic baseline
-  align = "right",                             
-  time_step_size = 5,                          
-  window_spec = "both",                        # Create a dynamic and a fixed baseline
-  start_date = "1980-01-01",                   # Initial date for the fixed baseline
-  stop_date = "1990-01-01",                    # End date for the fixed baseline         
-  disjoint= FALSE,                             
-  int_threshold = 0.8,                         
-  prop_cores = 0.2,                            
-  date_tolerance_days = 10,                    
-  max_group_size = 10,                         
-  query = "temperature_shocks",                  
-  output_path =  file.path("..."),             
-  error_log_path = file.path("...")            
-)
-
+#>   poly_id interview_date
+#> 1  poly_1     2015-06-01
+#> 2  poly_2     2015-06-10
+#> 3  poly_3     2015-06-15
 ```
-The `shocks_wrapper` function will create a parquet file with its results, which will be stored in the folder specified in the `output_path` argument. Similarly, if any errors are encountered, they will be stored as `.Rds` objects (lists) in the `error_log_path`. The function currently keeps track of the following errors: 1. date sequences that fall outside of the date range in dataframe produced by `r2e2`; 2. geometry dates outside of the dataframe´s range; 3. missing data in the dataframe produced by the `r2e2` function (e.g., NAs). The function will return a list with the path to the output and the errors list (if this exists).  Use `arrow::open_dataset(output_path)` to access the results. 
 
-## Validating the shocks measures
-The `heat` package also provides functions to quickly examine the output of the shocks procedure. The three core functions included are: 
--   **`validate_global_summaries()`**: given the results datafarame as input, prints the summaries for each shocks measure, as well as NA counts.
--   **`validate_measures_distributions()`**: given the results dataframe as input, plots the distribution for each measure. 
+``` r
+# Wide parquet from r2e2(): ID and metadata columns, then one column per day
+names(arrow::open_dataset("path/to/daily_wide.parquet"))[1:6]
+
+#> [1] "geom_id"    "trans_type" "trans_var"  "2000-01-01" "2000-01-02" "2000-01-03"
+```
+
+### Example 1: the 30 days before each interview, against the same days in the 10 previous years
+
+In this case, the contemporaneous window for each interview is created by taking the 30 days up to and including the interview date, and the historic window by reproducing those same calendar days in each of the 10 years before the interview's year. 
+
+``` r
+shocks <- estimate_shocks(
+  pol_date_pairs = pol_dates,
+  conditions_list = list(
+    data_path = "path/to/daily_wide.parquet",   # r2e2 output
+    geom_id = unique(pol_dates$poly_id),        # geometries to process
+    trans_type = "polynomial",                  # which r2e2 transformation rows to use (here: polynomial degree 1, the raw values)
+    trans_var = "degree_1",
+    product_temp_res = "daily"                  # resolution of the parquet produced by r2e2
+  ),
+  geom_id_col_df = "poly_id",                   # ID column in pol_dates
+  date_id_col_df = "interview_date",            # date column in pol_dates
+  window = 30,                                  # 30-day window, by default ending on the date
+  window_spec = "dynamic",                      # baseline: same window in previous years...
+  hist_lags = 10,                               # ...the 10 years before each date
+  output_path = "path/to/output"
+)
+
+head(arrow::read_parquet(shocks$output))
+
+#>    geom_id       date trans_type trans_var window_type time_step_id      measure     value
+#>     <char>     <char>     <char>    <char>      <char>       <char>       <fctr>     <num>
+#> 1:  poly_1 2015-06-01 polynomial  degree_1     dynamic         1_30 contemp_mean 10.131433
+#> 2:  poly_1 2015-06-01 polynomial  degree_1     dynamic         1_30   contemp_sd 12.503078
+#> 3:  poly_1 2015-06-01 polynomial  degree_1     dynamic         1_30    hist_mean 10.962074
+#> 4:  poly_1 2015-06-01 polynomial  degree_1     dynamic         1_30      hist_sd 11.337400
+#> 5:  poly_1 2015-06-01 polynomial  degree_1     dynamic         1_30   mean_shock -0.830641
+#> 6:  poly_1 2015-06-01 polynomial  degree_1     dynamic         1_30     sd_shock  1.165678
+```
+
+Every other argument of the function has a default: the window ends on the interview date and covers the 30 days up to it (`start = 0`, `align = "right"`), forms a single bin instead of being split into several bins (`time_step_size = window`), and is processed only if at least 90% of the days in the window and its historic baseline are in the parquet (`int_threshold = 0.9`). The run will be sequential instead of parallel (`prop_cores = 0`), and errors are logged in `output_path/errors`. See `?estimate_shocks` for all arguments.
+
+### Example 2: a fixed baseline
+
+Another option is to build the historic baseline for each interview by reproducing its 30-day window within a fixed period, which applies equally to all interviews (e.g., from 1981 to 2010). Only these arguments change:
+
+``` r
+  window_spec = "fixed",                        # same period for every date
+  start_date = "1981-01-01",                    # baseline period
+  stop_date  = "2010-12-31",
+```
+
+(`hist_lags` is still required by the call but has no effect with a fixed baseline.)
+
+`window_spec = "both"` computes both historical baselines in one call and writes one output file per baseline. Other options split the window into bins (`time_step_size`, `disjoint`), shift it away from the date (`start`), or look at the days after the date (`align = "left"`); see `?estimate_shocks` for all arguments and more examples.
+
+### What is returned
+
+`estimate_shocks()` returns a list with two elements: i) `output`, indicating the path(s) to the output parquet, and ii) `errors`, a list with up to three entries:
+
+- `excluded_polygons`: geometry-dates outside the parquet's date range;
+- `missing_dates`: dates whose window and baseline don't have enough days in the parquet (per `int_threshold`), or whose fixed baseline covers too little of the requested period;
+- `na_in_data`: geometries with missing values in the days used. In such cases, the missing days are ignored and the measures are computed from the remaining non-missing days only (for monthly products, from the remaining months).
+
+`shocks_errors_table()` turns this list into a single table with one row per problem (geometry, interview date, reason, coverage reached) and prints a short summary, which makes it easy to see what was left out and to remove those interviews from your own data:
+
+``` r
+errs <- shocks_errors_table(shocks)
+table(errs$reason)
+```
+
+### Monthly products
+
+For products only available at monthly resolution (`product_temp_res = "monthly"` in the conditions list), the window is still defined in days. Each month is weighted by its share of the window's days: a 30-day window with 29 days in May and 1 in June weights May by 29/30. The mean is the weighted mean of the monthly values, and the standard deviation is the weighted spread of those values, which carries little information when a window touches only one or two months. A window or bin with only one monthly value (for example, one that falls within a single calendar month) has no spread, so its SD is `NA`; when that happens because of how the bins fall, `estimate_shocks()` reports it in one warning.
+
+### Performance tips
+
+Depending on the size of the parquet file produced by r2e2, processing all geometries and dates in one read can exhaust memory. The function allows the user to group geometries by date proximity and set the maximum number of geometry-date pairs per group to prevent memory overflow. While this keeps memory usage controlled, it increases running times, even when parallelization is allowed. This is because the parquet is read once per processing group, and each read loads the needed date columns for all rows of the file. Run time therefore depends mainly on the number of groups and on how many date columns are needed, more than on the number of geometries:
+
+- prefer few, large groups: keep `max_group_size = -1` (the default, no limit) unless a group's data does not fit in memory;
+- run sequentially (`prop_cores = 0`, the default) or with few workers, since parallel workers each read the file and compete for the disk;
+- longer windows and longer baselines mean more columns per read;
+- a parquet sorted by geometry ID with small row groups is much faster to read for a subset of geometries.
+
+### Checking the results
+
+Two helpers give a quick overview of the output, separately for each measure and each combination of transformation, baseline and bin, so that values on different scales or from different baselines are never mixed:
+
+``` r
+results <- arrow::read_parquet(shocks$output)
+validate_global_summaries(results)       # summary statistics and NA counts; also returned as a table
+validate_measure_distributions(results)  # one density plot per measure, one panel per combination
+```
+
+With `window_spec = "both"`, read both output files: `results <- data.table::rbindlist(lapply(shocks$output, arrow::read_parquet))`.
+
+With many bins, `validate_measure_distributions()` splits each measure's panels into several plots of at most `max_panels` panels (12 by default). Both functions accept `trans_var` and `window_type` filters.
 
 
 **Installation Note for Positron Users**: If you encounter progress bar issues in the Positron IDE, install the development version of `progress`:
